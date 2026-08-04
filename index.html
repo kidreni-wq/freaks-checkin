@@ -143,45 +143,13 @@ function startScanner() {
 
 function checkRegistration(qrCode) {
 
-  showResult(
-    "⏳ Checking registration...",
-    "info"
-  );
-
   const url =
     API_URL +
     "?qr=" +
     encodeURIComponent(qrCode);
 
-  fetch(url)
-
-    .then(response => response.json())
-
-    .then(data => {
-
-      if (data.status === "success") {
-
-        showResult(
-          "🟢 CHECK-IN SUCCESSFUL<br><br>" +
-          data.name,
-          "success"
-        );
-
-        showNextButton();
-
-      }
-
-      else if (data.status === "already") {
-
-        showResult(
-          "🔴 ALREADY CHECKED IN<br><br>" +
-          data.name,
-          "error"
-        );
-
-        showNextButton();
-
-      }
+  window.location.href = url;
+}
 
       else {
 
