@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>Freaks Acro Camp - Check-in</title>
+
+  <script src="https://unpkg.com/html5-qrcode"
+          type="text/javascript"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f5f5f5;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      margin-bottom: 5px;
+    }
+
+    #reader {
+      width: 100%;
+      max-width: 450px;
+      margin: 20px auto;
+    }
+
+    button {
+      padding: 15px 25px;
+      font-size: 18px;
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    #result {
+      display: none;
+      max-width: 450px;
+      margin: 20px auto;
+      padding: 20px;
+      border-radius: 15px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .success {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .info {
+      background: #fff3cd;
+      color: #856404;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>FREAKS ACRO CAMP</h1>
+<p>QR CHECK-IN</p>
+
+<button onclick="startScanner()">
+  📷 START SCANNER
+</button>
+
+<div id="reader"></div>
+
+<div id="result"></div>
+
+<script>
+
+const API_URL =
+"https://script.google.com/macros/s/AKfycbwPLJazFrUQrIBLDXxL8nX20M6Zj1jGyfZTKfQxHEHNQmUOq7UbfQsk9riIh362ElnYug/exec";
+
+let scanner = null;
+
+function showResult(message, type) {
+
+  const result = document.getElementById("result");
+
+  result.style.display = "block";
+  result.className = type;
+  result.innerHTML = message;
+}
+
+
+function startScanner() {
+
+  showResult(
+    "📷 Starting camera...",
+    "info"
+  );
+
+  scanner = new Html5Qrcode("reader");
+
+  scanner.start(
+    { facingMode: "environment" },
+
+    {
+      fps: 10,
+      qrbox: {
+        width: 250,
+        height: 250
+      }
+    },
+
+    function(decodedText) {
+
+      scanner.stop().then(function() {
+
+        checkRegistration(decodedText);
+
+      });
+
+    },
+
+    function(errorMessage) {
+      // Ignore scanning errors
+    }
+  )
+
+  .catch(function(error) {
+
+    showResult(
+      "❌ CAMERA ERROR<br><br>" +
+      error,
+      "error"
+    );
+
+  });
+}
+
+
+function checkRegistration(qrCode) {
+
+  showResult(
+    "⏳ Checking registration...",
+    "info"
+  );
+
+  const url =
+    API_URL +
+    "?qr=" +
+    encodeURIComponent(qrCode);
+
+  fetch(url)
+
+    .then(response => response.json())
+
+    .then(data => {
+
+      if (data.status === "success") {
+
+        showResult(
+          "🟢 CHECK-IN SUCCESSFUL<br><br>" +
+          data.name,
+          "success"
+        );
+
+        showNextButton();
+
+      }
+
+      else if (data.status === "already") {
+
+        showResult(
+          "🔴 ALREADY CHECKED IN<br><br>" +
+          data.name,
+          "error"
+        );
+
+        showNextButton();
+
+      }
+
+      else {
+
+        showResult(
+          "🔴 INVALID QR CODE",
+          "error"
+        );
+
+        showNextButton();
+
+      }
+
+    })
+
+    .catch(error => {
+
+      showResult(
+        "❌ CONNECTION ERROR<br><br>" +
+        error,
+        "error"
+      );
+
+      showNextButton();
+
+    });
+}
+
+
+function showNextButton() {
+
+  const oldButton =
+    document.getElementById("nextButton");
+
+  if (oldButton) {
+    oldButton.remove();
+  }
+
+  const button =
+    document.createElement("button");
+
+  button.id = "nextButton";
+  button.innerText = "📷 SCAN NEXT";
+  button.style.marginTop = "15px";
+
+  button.onclick = function() {
+
+    document.getElementById("result").style.display =
+      "none";
+
+    document.getElementById("reader").innerHTML =
+      "";
+
+    startScanner();
+
+  };
+
+  document.body.appendChild(button);
+}
+
+</script>
+
+</body>
+</html>
