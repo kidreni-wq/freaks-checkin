@@ -2,15 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+
   <meta name="viewport"
         content="width=device-width, initial-scale=1.0">
 
   <title>Freaks Acro Camp - Check-in</title>
 
-  <script src="https://unpkg.com/html5-qrcode"
-          type="text/javascript"></script>
+  <script
+    src="https://unpkg.com/html5-qrcode"
+    type="text/javascript">
+  </script>
 
   <style>
+
     body {
       font-family: Arial, sans-serif;
       text-align: center;
@@ -32,9 +36,10 @@
     button {
       padding: 15px 25px;
       font-size: 18px;
-      border: 0;
+      border: none;
       border-radius: 10px;
       cursor: pointer;
+      margin: 10px;
     }
 
     #result {
@@ -61,53 +66,82 @@
       background: #fff3cd;
       color: #856404;
     }
+
   </style>
 </head>
 
 <body>
 
-<h1>FREAKS ACRO CAMP</h1>
-<p>QR CHECK-IN</p>
+  <h1>FREAKS ACRO CAMP</h1>
 
-<button onclick="startScanner()">
-  📷 START SCANNER
-</button>
+  <p>QR CHECK-IN</p>
 
-<div id="reader"></div>
+  <button id="startButton">
+    📷 START SCANNER
+  </button>
 
-<div id="result"></div>
+  <div id="reader"></div>
+
+  <div id="result"></div>
 
 <script>
 
 const API_URL =
-"https://script.google.com/macros/s/AKfycbwPLJazFrUQrIBLDXxL8nX20M6Zj1jGyfZTKfQxHEHNQmUOq7UbfQsk9riIh362ElnYug/exec";
+"https://script.google.com/macros/s/AKfycbxBr0UL7cZ6abafKr4QHxKzdMXW36t7rnyu3ymI32FB5wnv4KK5074b_TCe-RX--dn5fQ/exec";
 
 let scanner = null;
+let scanning = false;
+
+
+/* -------------------------
+   SHOW RESULT
+------------------------- */
 
 function showResult(message, type) {
 
-  const result = document.getElementById("result");
+  const result =
+    document.getElementById("result");
 
   result.style.display = "block";
+
   result.className = type;
+
   result.innerHTML = message;
 }
 
 
+/* -------------------------
+   START SCANNER
+------------------------- */
+
+document
+  .getElementById("startButton")
+  .addEventListener("click", startScanner);
+
+
 function startScanner() {
+
+  if (scanning) {
+    return;
+  }
 
   showResult(
     "📷 Starting camera...",
     "info"
   );
 
-  scanner = new Html5Qrcode("reader");
+  scanner =
+    new Html5Qrcode("reader");
 
   scanner.start(
-    { facingMode: "environment" },
+
+    {
+      facingMode: "environment"
+    },
 
     {
       fps: 10,
+
       qrbox: {
         width: 250,
         height: 250
@@ -116,20 +150,49 @@ function startScanner() {
 
     function(decodedText) {
 
-      scanner.stop().then(function() {
+      if (!scanning) {
+        return;
+      }
 
-        checkRegistration(decodedText);
+      scanning = false;
 
-      });
+      scanner
+        .stop()
+        .then(function() {
+
+          checkRegistration(decodedText);
+
+        })
+        .catch(function() {
+
+          checkRegistration(decodedText);
+
+        });
 
     },
 
     function(errorMessage) {
-      // Ignore scanning errors
+
+      // Ignore normal scanning errors
+
     }
+
   )
 
+  .then(function() {
+
+    scanning = true;
+
+    showResult(
+      "📷 Camera ready<br><br>Scan the QR code",
+      "info"
+    );
+
+  })
+
   .catch(function(error) {
+
+    scanning = false;
 
     showResult(
       "❌ CAMERA ERROR<br><br>" +
@@ -141,72 +204,30 @@ function startScanner() {
 }
 
 
+/* -------------------------
+   CHECK REGISTRATION
+------------------------- */
+
 function checkRegistration(qrCode) {
+
+  showResult(
+    "⏳ Checking...",
+    "info"
+  );
 
   const url =
     API_URL +
     "?qr=" +
     encodeURIComponent(qrCode);
 
+  /*
+    We navigate directly to Apps Script.
+    No fetch.
+    No JSONP.
+    No CORS.
+  */
+
   window.location.href = url;
-}
-
-      else {
-
-        showResult(
-          "🔴 INVALID QR CODE",
-          "error"
-        );
-
-        showNextButton();
-
-      }
-
-    })
-
-    .catch(error => {
-
-      showResult(
-        "❌ CONNECTION ERROR<br><br>" +
-        error,
-        "error"
-      );
-
-      showNextButton();
-
-    });
-}
-
-
-function showNextButton() {
-
-  const oldButton =
-    document.getElementById("nextButton");
-
-  if (oldButton) {
-    oldButton.remove();
-  }
-
-  const button =
-    document.createElement("button");
-
-  button.id = "nextButton";
-  button.innerText = "📷 SCAN NEXT";
-  button.style.marginTop = "15px";
-
-  button.onclick = function() {
-
-    document.getElementById("result").style.display =
-      "none";
-
-    document.getElementById("reader").innerHTML =
-      "";
-
-    startScanner();
-
-  };
-
-  document.body.appendChild(button);
 }
 
 </script>
